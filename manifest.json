@@ -1,6 +1,6 @@
 {
-  "name": "メモ",
-  "short_name": "メモ",
+  "name": "メモカレ",
+  "short_name": "メモカレ",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f7f4",
