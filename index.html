@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#2f6f5e">
+<title>メモ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>メモ</h1>
+  <button id="syncBtn" type="button">ログインして同期</button>
+  <button id="menuBtn" type="button" aria-label="メニュー">⋮</button>
+</header>
+
+<div id="menu" hidden>
+  <p id="menuAccount"></p>
+  <button type="button" data-menu="settings">設定（文字・色）</button>
+  <button type="button" data-menu="backup">今の内容をバックアップ</button>
+  <button type="button" data-menu="restore">バックアップから復元</button>
+  <button type="button" data-menu="export">ファイルに書き出す</button>
+  <button type="button" data-menu="import">ファイルから復元</button>
+  <button type="button" data-menu="logout">ログアウト</button>
+</div>
+
+<nav id="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="memo">メモ</button>
+  <button type="button" role="tab" data-tab="plan">予定</button>
+</nav>
+
+<form id="addForm">
+  <textarea id="addText" rows="1" placeholder="タイトル（改行で内容）" enterkeyhint="done"></textarea>
+  <button type="button" id="addCal" aria-pressed="false" title="追加と同時にカレンダーへ登録">📅</button>
+  <button type="submit">追加</button>
+</form>
+
+<main>
+  <ul id="list"></ul>
+  <p id="empty">メモはまだありません</p>
+  <div id="dropLine" hidden></div>
+</main>
+
+<nav id="toolbar" hidden>
+  <strong id="multiCount"></strong>
+  <button type="button" data-act="cancel">✕<span>解除</span></button>
+  <button type="button" data-act="up" title="上へ (Alt+↑)">↑<span>上へ</span></button>
+  <button type="button" data-act="down" title="下へ (Alt+↓)">↓<span>下へ</span></button>
+  <button type="button" data-act="outdent" title="階層を上げる (Shift+Tab)">←<span>浅く</span></button>
+  <button type="button" data-act="indent" title="階層を下げる (Tab)">→<span>深く</span></button>
+  <button type="button" data-act="child" title="子メモを追加">＋<span>子</span></button>
+  <button type="button" data-act="edit" title="編集 (Enter)">✎<span>編集</span></button>
+  <button type="button" data-act="calendar" title="カレンダーへ登録">📅<span>予定</span></button>
+  <button type="button" data-act="delete" title="削除 (Delete)">🗑<span>削除</span></button>
+</nav>
+
+<div id="toast" hidden><span id="toastText"></span><button type="button" id="toastAction" hidden></button></div>
+
+<dialog id="calDialog" aria-labelledby="calHeading">
+  <form method="dialog" id="calForm">
+    <h2 id="calHeading">予定</h2>
+    <div id="calScroll">
+      <p id="calRemoved" hidden>前の予定はカレンダーで削除されています</p>
+      <p id="calLink" hidden>登録済み: <a target="_blank" rel="noopener">カレンダーで開く</a></p>
+      <input type="text" id="calTitle" placeholder="タイトル" aria-label="タイトル" autocomplete="off">
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="calImportant"> 重要</label>
+        <label class="check"><input type="checkbox" id="calDone"> 完了</label>
+      </div>
+      <div class="when">
+        <span>開始</span>
+        <label class="date"><span id="calDateText"></span><input type="date" id="calDate" aria-label="開始日"></label>
+        <input type="text" id="calTime" class="time" readonly placeholder="--:--" aria-label="開始時刻">
+      </div>
+      <div class="when">
+        <span>終了</span>
+        <label class="date"><span id="calEndDateText"></span><input type="date" id="calEndDate" aria-label="終了日"></label>
+        <input type="text" id="calEnd" class="time" readonly placeholder="--:--" aria-label="終了時刻">
+      </div>
+      <label class="check indent"><input type="checkbox" id="calAllDay"> 終日</label>
+      <label class="heading">場所 <input type="text" id="calLocation" autocomplete="off"></label>
+      <label class="heading">内容 <textarea id="calBody" rows="3"></textarea></label>
+      <p class="heading">タイムゾーン</p>
+      <button type="button" id="calZone" class="choice"></button>
+      <p class="heading">繰り返し</p>
+      <button type="button" id="calRepeat" class="choice"></button>
+      <p class="heading">通知</p>
+      <div id="calReminders"></div>
+      <button type="button" id="calAddReminder">通知を追加 ＋</button>
+    </div>
+    <p id="calError" role="alert"></p>
+    <div id="calActions">
+      <button type="button" id="calSave" class="primary">登録</button>
+      <button type="button" data-close>キャンセル</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pickDialog" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">選択</h2>
+  <div id="pickList" role="radiogroup" aria-labelledby="pickTitle"></div>
+</dialog>
+
+<dialog id="restoreDialog">
+  <h2>バックアップから復元</h2>
+  <p>選んだ時点の内容に戻します。戻す前の内容も自動でバックアップします。</p>
+  <ul id="backupList"></ul>
+  <div class="buttons"><button type="button" data-close>閉じる</button></div>
+</dialog>
+
+<dialog id="settingsDialog">
+  <h2>設定</h2>
+  <label>文字の大きさ
+    <select id="setFont" name="font">
+      <option value="14">小</option>
+      <option value="16">標準</option>
+      <option value="19">大</option>
+      <option value="22">特大</option>
+    </select>
+  </label>
+  <label>下のメニューボタンの大きさ
+    <select id="setTool" name="tool">
+      <option value="0.85">小</option>
+      <option value="1">標準</option>
+      <option value="1.3">大</option>
+      <option value="1.6">特大</option>
+    </select>
+  </label>
+  <label class="color">背景の色 <input type="color" id="set-bg" name="bg"></label>
+  <label class="color">メモの色 <input type="color" id="set-card" name="card"></label>
+  <label class="color">文字の色 <input type="color" id="set-text" name="text"></label>
+  <label class="color">強調の色 <input type="color" id="set-accent" name="accent"></label>
+  <p>設定はこの端末だけに保存されます。</p>
+  <div class="buttons">
+    <button type="button" id="setReset">元に戻す</button>
+    <button type="button" class="primary" data-close>閉じる</button>
+  </div>
+</dialog>
+
+<dialog id="timeDialog" aria-labelledby="timeTitle">
+  <h2 id="timeTitle">時間設定</h2>
+  <div id="timeDigits">
+    <span>時間</span>
+    <button type="button" data-pos="0">0</button><button type="button" data-pos="1">0</button><b>:</b><button type="button" data-pos="2">0</button><button type="button" data-pos="3">0</button>
+  </div>
+  <div id="timeKeys">
+    <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="back" aria-label="1つ戻す">←</button>
+    <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="now">NOW</button>
+    <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="0">0</button>
+  </div>
+  <div id="timeActions">
+    <button type="button" id="timeSet" class="primary">設定</button>
+    <button type="button" id="timeClear">クリア</button>
+    <button type="button" data-close>戻る</button>
+  </div>
+</dialog>
+
+<input type="file" id="importFile" accept=".txt,text/plain,.json,application/json" hidden>
+</body>
+</html>

@@ -1,0 +1,136 @@
+:root {
+  --bg: #f7f7f4; --card: #ffffff; --text: #1d2321; --sub: #6b746f;
+  --line: #e2e4df; --accent: #2f6f5e; --sel: #dcece6;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151917; --card: #1d2220; --text: #e7ebe8; --sub: #99a39e; --line: #303734; --accent: #6cc2a8; --sel: #24423a; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--font, 16px)/1.5 system-ui, sans-serif; padding-bottom: calc(40px + 56px * var(--tool, 1)); }
+header, form#addForm, main { max-width: 760px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+h1 { font-size: 20px; margin: 0; flex: 1; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button.primary, #addForm [type=submit] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+#syncBtn { font-size: 13px; }
+#menu { position: absolute; right: max(12px, calc(50% - 368px)); top: 52px; z-index: 20; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px #0003; overflow: hidden; }
+#menuAccount { margin: 0; padding: 10px 18px; font-size: 13px; color: var(--sub); border-bottom: 1px solid var(--line); }
+#menu button { border: 0; border-radius: 0; text-align: left; padding: 12px 18px; }
+
+#addForm { display: flex; gap: 6px; padding: 0 12px 10px; position: sticky; top: 0; z-index: 10; background: var(--bg); }
+textarea, input, select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+#addText { flex: 1; min-width: 0; resize: none; field-sizing: content; max-height: 30vh; }
+#addCal[aria-pressed=true] { background: var(--sel); border-color: var(--accent); }
+
+#list { list-style: none; margin: 0; padding: 0 12px; }
+.row { display: flex; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 4px; }
+.row.selected { background: var(--sel); border-color: var(--accent); }
+.row.dragging { opacity: .4; }
+.row.included { background: var(--sel); opacity: .65; }
+#list.multi .handle { visibility: hidden; }
+#list.multi .text { user-select: none; cursor: pointer; }
+@media (pointer: coarse) { .text { user-select: none; -webkit-touch-callout: none; } }
+#toolbar:not(.multi) [data-act=cancel], #toolbar:not(.multi) #multiCount { display: none; }
+#toolbar.multi button:is([data-act=child], [data-act=edit], [data-act=calendar]) { display: none; }
+#multiCount { align-self: center; margin-right: 4px; white-space: nowrap; font-size: 13px; }
+.handle, .toggle { border: 0; background: none; color: var(--sub); padding: 8px 4px; width: 30px; flex: none; }
+.handle { touch-action: none; cursor: grab; user-select: none; }
+.text { flex: 1; min-width: 0; padding: 8px 6px; overflow-wrap: anywhere; cursor: default; }
+.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.open .title { font-weight: 700; white-space: pre-wrap; }
+.body { white-space: pre-wrap; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+#list.sorting .body { display: none; }
+.close { border: 0; background: none; color: var(--sub); padding: 4px 8px; }
+.editor { flex: 1; min-width: 0; margin: 2px 4px; display: flex; flex-direction: column; gap: 4px; }
+.editor input, .editor textarea { width: 100%; box-sizing: border-box; }
+.editor input { font-weight: 700; }
+.editor textarea { resize: none; field-sizing: content; }
+.mark.important { color: #d50000; font-weight: 700; }
+dialog label.check { flex-direction: row; align-items: center; gap: 8px; }
+dialog label.check input { width: 20px; height: 20px; }
+.mark.removed { text-decoration: line-through double; }
+.mark { border: 0; background: none; font-size: .75em; color: var(--sub); padding: 9px 8px; white-space: nowrap; }
+#empty { text-align: center; color: var(--sub); margin-top: 40px; }
+#dropLine { position: fixed; height: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; z-index: 30; }
+
+#menuBtn { min-width: 52px; min-height: 48px; font-size: 28px; line-height: 1; font-weight: 700; }
+#tabs { max-width: 760px; margin: 0 auto 8px; display: flex; padding: 0 12px; }
+#tabs button { flex: 1; border: 0; border-bottom: 3px solid var(--line); border-radius: 0; background: none; color: var(--sub); padding: 8px 0; }
+#tabs button[aria-selected=true] { border-bottom-color: var(--accent); color: var(--text); font-weight: 700; }
+body:not(.plan-tab) :is(#addCal, #toolbar [data-act=calendar]) { display: none; }
+#toolbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); z-index: 15; }
+#toolbar button { flex: 1; max-width: calc(80px * var(--tool, 1)); min-width: 0; padding: calc(6px * var(--tool, 1)) 0; display: flex; flex-direction: column; align-items: center; font-size: calc(18px * var(--tool, 1)); }
+#toolbar span { white-space: nowrap; font-size: min(calc(11px * var(--tool, 1)), 3.2vw); color: var(--sub); }
+
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(28px + 56px * var(--tool, 1)); width: max-content; max-width: 92vw; background: #222; color: #fff; border-radius: 8px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; z-index: 40; }
+#toast button { background: none; border-color: #fff6; color: #fff; white-space: nowrap; }
+
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; width: min(92vw, 420px); padding: 18px; }
+dialog::backdrop { background: #0007; }
+dialog label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; }
+dialog label.color { flex-direction: row; justify-content: space-between; align-items: center; }
+input[type=color] { width: 64px; height: 36px; padding: 2px; }
+#calRemoved { color: var(--sub); text-decoration: line-through double; }
+#calError { color: #d0453a; }
+#backupList { list-style: none; padding: 0; max-height: 50vh; overflow: auto; }
+#backupList button { width: 100%; text-align: left; margin-bottom: 4px; }
+
+/* スマホではカレンダー登録画面の文字を大きくする */
+@media (max-width: 600px) {
+  #calDialog, #pickDialog { font-size: 1.2em; }
+  #calDialog h2, #pickDialog h2 { font-size: 22px; }
+  #calDialog label, #calDialog p { font-size: 18px; }
+  #calDialog input, #calDialog button, #calDialog textarea { font-size: 19px; }
+  #calDialog input[type=checkbox] { width: 24px; height: 24px; }
+}
+
+/* 時間設定（数字キー） */
+#timeDialog { width: min(94vw, 360px); padding: 0; overflow: hidden; }
+#timeDialog h2 { margin: 0; padding: 12px 14px; font-size: 22px; background: var(--sel); }
+#timeDigits { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-bottom: 3px solid var(--line); }
+#timeDigits span { font-size: 18px; font-weight: 700; }
+#timeDigits button { width: 52px; height: 64px; padding: 0; font-size: 32px; }
+#timeDigits button.current { border: 3px solid #f08a24; }
+#timeDigits b { font-size: 30px; }
+#timeKeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px; }
+#timeKeys button { height: 64px; padding: 0; font-size: 28px; }
+#timeKeys [data-key=now] { font-size: 20px; }
+#timeActions { display: flex; gap: 10px; padding: 10px 12px; background: var(--sel); }
+#timeActions button { flex: 1; min-height: 48px; font-size: 19px; font-weight: 700; }
+
+/* 予定の登録画面 */
+#calDialog, #pickDialog { padding: 0; overflow: hidden; }
+#calForm, #pickDialog[open] { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; }
+#calDialog h2, #pickDialog h2 { margin: 0; padding: 10px 14px; background: var(--sel); }
+#calScroll { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+#calScroll > * { flex-shrink: 0; }
+#calScroll p { margin: 0; }
+#calScroll input[type=text], #calScroll textarea { width: 100%; min-width: 0; }
+#calScroll textarea { resize: vertical; }
+#calScroll label { margin: 0; }
+.checks { display: flex; justify-content: center; gap: 22px; }
+.when { display: flex; align-items: center; gap: 8px; }
+#calDialog .when .date { position: relative; flex: 1; min-width: 0; min-height: 44px; justify-content: center; align-items: center; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; font-size: 16px; }
+.date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.date:focus-within { outline: 2px solid var(--accent); }
+#calScroll input.time { width: 4.4em; flex: none; min-height: 44px; padding: 0; text-align: center; cursor: pointer; }
+.indent { padding-left: 3em; }
+.heading { font-weight: 700; }
+.choice { width: 100%; min-height: 44px; }
+.reminder { display: flex; gap: 10px; margin-bottom: 8px; }
+.reminder .remove { flex: none; width: 44px; border-radius: 50%; color: #d0453a; font-weight: 700; }
+#calScroll .note { color: var(--sub); }
+#calAddReminder { align-self: flex-end; }
+#calError { margin: 0; padding: 0 14px; }
+#calActions { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--sel); }
+#calActions button { flex: 0 1 44%; min-height: 48px; font-weight: 700; }
+#pickList { overflow: auto; min-height: 0; }
+#pickList button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
+#pickList button::after { content: '○'; color: var(--sub); }
+#pickList button[aria-checked=true]::after { content: '◉'; color: var(--accent); }
